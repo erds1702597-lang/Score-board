@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probability Wheel — Live Leaderboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0f172a;--panel:#1e293b;--line:#334155;--muted:#94a3b8;--white:#f8fafc;--blue:#0284c7;--green:#16a34a;--gold:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:"Segoe UI",Arial,sans-serif}
+header{background:var(--panel);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line)}
+.brand{font-size:clamp(15px,2vw,22px);font-weight:800;letter-spacing:.3px}
+.qr-head{display:flex;align-items:center;gap:10px;background:var(--bg);padding:8px 10px;border-radius:9px;flex-shrink:0}
+#qrcode{background:#fff;padding:5px;border-radius:5px;width:92px;height:92px;display:flex;align-items:center;justify-content:center}
+#qrcode img,#qrcode canvas{width:82px!important;height:82px!important}
+.qr-text{max-width:155px;font-size:12px;color:#cbd5e1;line-height:1.4}
+.qr-text strong{display:block;color:#7dd3fc;font-size:13px;margin-bottom:3px}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,2fr);gap:20px;padding:20px;max-width:1500px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.topbar,.lbhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+#spinLabel{color:#38bdf8;font-size:18px;font-weight:800}
+button{border:0;border-radius:6px;padding:10px 13px;color:white;font-weight:700;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.15)}button:disabled{opacity:.55;cursor:not-allowed}
+.reset{background:#475569}.players{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.player{background:var(--bg);border:2px solid var(--accent);border-radius:9px;padding:15px;text-align:center;min-width:0}
+.player h3{margin:0 0 8px;text-align:left;color:var(--accent);font-size:13px}
+.player input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:9px;color:var(--white);font-size:15px;font-weight:700;margin-bottom:8px}
+.tokens{font-size:48px;font-weight:800;line-height:1.2}.status{font-size:12px;font-weight:800;margin:4px 0 12px;color:#4ade80}.status.bust{color:#f87171}
+.btnrow{display:flex;gap:5px;margin-top:6px}.btnrow button{flex:1;padding:9px 4px;background:#334155}.btnrow .minus{background:#7f1d1d}.btnrow .plus{background:#1d4ed8}
+.tablewrap{overflow-x:auto;background:var(--bg);padding:8px;border-radius:8px;margin:12px 0 18px}
+table{width:100%;border-collapse:collapse;text-align:center;white-space:nowrap}th{font-size:12px;color:var(--muted);font-weight:700}th,td{padding:9px 5px;border-bottom:1px solid #1e293b}td{font-weight:700;font-size:13px}.bust-text{color:#f87171}
+.actions{display:grid;gap:9px}.next{background:var(--blue);font-size:15px;padding:13px}.finish{background:var(--green);font-size:15px;padding:13px}
+.lbhead h2{font-size:17px;color:var(--gold);margin:0}.clear{background:#334155;color:#cbd5e1;font-size:12px}
+.score-row{display:flex;align-items:center;gap:10px;background:var(--bg);padding:14px;border-radius:7px;margin:8px 0;min-height:54px}
+.rank{width:32px;font-size:18px;font-weight:800}.score-name{font-weight:800;overflow-wrap:anywhere}.score-value{margin-left:auto;color:#4ade80;font-weight:800;white-space:nowrap}.empty{color:#64748b;font-style:italic}
+.rule{background:var(--bg);color:var(--muted);text-align:center;padding:12px 8px;border-radius:7px;font-size:12px;line-height:1.5;margin-top:18px}
+#connection{font-size:12px;color:var(--muted);margin-top:10px}#connection.ok{color:#4ade80}#connection.bad{color:#fca5a5}
+#viewerNote{display:none;background:#082f49;border:1px solid #075985;padding:12px;border-radius:8px;margin-bottom:14px;color:#bae6fd;font-size:13px}
+.viewer-only{display:none}body.viewer-mode main{grid-template-columns:1fr;max-width:850px}body.viewer-mode #gamePanel{display:none}body.viewer-mode #viewerNote{display:block}body.viewer-mode #leaderPanel{width:100%}body.viewer-mode .clear{display:none}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.panel{padding:15px}}
+@media(max-width:520px){header{align-items:flex-start}.qr-head{padding:6px}#qrcode{width:72px;height:72px}#qrcode img,#qrcode canvas{width:62px!important;height:62px!important}.qr-text{max-width:105px;font-size:10px}.qr-text strong{font-size:11px}.players{grid-template-columns:1fr}.tokens{font-size:42px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">PROBABILITY WHEEL — LIVE SCOREBOARD</div>
+  <div class="qr-head">
+    <div id="qrcode" aria-label="QR code to open the shared leaderboard"></div>
+    <div class="qr-text"><strong>SCAN FOR TOP 5</strong>Open the live leaderboard from any phone.</div>
+  </div>
+</header>
+<main>
+<section class="panel" id="gamePanel">
+  <div class="topbar"><div id="spinLabel">CURRENT SPIN: 1 OF 3</div><button class="reset" id="resetBtn">New Match (Reset)</button></div>
+  <div class="players">
+    <article class="player" style="--accent:#2563eb">
+      <h3>PLAYER 1</h3><input id="name1" value="Player 1" aria-label="Player 1 name" maxlength="24">
+      <div class="tokens" id="tokens1">10</div><div class="status" id="status1">ACTIVE (Can Bet 5–10)</div>
+      <div class="btnrow"><button class="minus" data-player="1" data-delta="-5">-5</button><button class="minus" data-player="1" data-delta="-1">-1</button><button class="plus" data-player="1" data-delta="1">+1</button><button class="plus" data-player="1" data-delta="2">+2</button></div>
+      <div class="btnrow"><button class="plus" data-player="1" data-delta="5">+5</button><button class="plus" data-player="1" data-delta="10">+10</button><button class="plus" data-player="1" data-delta="35">+35</button></div>
+    </article>
+    <article class="player" style="--accent:#d97706">
+      <h3>PLAYER 2</h3><input id="name2" value="Player 2" aria-label="Player 2 name" maxlength="24">
+      <div class="tokens" id="tokens2">10</div><div class="status" id="status2">ACTIVE (Can Bet 5–10)</div>
+      <div class="btnrow"><button class="minus" data-player="2" data-delta="-5">-5</button><button class="minus" data-player="2" data-delta="-1">-1</button><button class="plus" data-player="2" data-delta="1">+1</button><button class="plus" data-player="2" data-delta="2">+2</button></div>
+      <div class="btnrow"><button class="plus" data-player="2" data-delta="5">+5</button><button class="plus" data-player="2" data-delta="10">+10</button><button class="plus" data-player="2" data-delta="35">+35</button></div>
+    </article>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>Player</th><th>Start</th><th>Spin 1</th><th>Spin 2</th><th>Spin 3</th><th>Status</th></tr></thead><tbody><tr id="row1"></tr><tr id="row2"></tr></tbody></table></div>
+  <div class="actions"><button class="next" id="nextBtn">Lock Spin 1 &amp; Move to Spin 2 →</button><button class="finish" id="finishBtn">Finish Match &amp; Post to Top 5 Leaderboard</button></div>
+  <div id="connection">Leaderboard service is not configured yet. Follow SETUP.txt.</div>
+</section>
+<aside class="panel" id="leaderPanel">
+  <div id="viewerNote">LIVE LEADERBOARD — this page refreshes scores automatically.</div>
+  <div class="lbhead"><h2>TOP 5 HIGH SCORES</h2><button class="clear" id="clearBtn">Clear Board</button></div>
+  <div id="leaderboard"><div class="empty">Loading shared leaderboard…</div></div>
+  <div class="rule">Rule 7 Reminder: &lt; 5 tokens = Bust (cannot bet).<br>Opponent must still finish all 3 spins!</div>
+</aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// Paste your Google Apps Script Web App URL below after completing SETUP.txt.
+const API_URL=
+"https://script.google.com/macros/s/AKfycbwHOF1tohj1ZmG5aUVJz_eqV3-FovK3stziGpZ7JRrJMBVK9SQ2D3KjUZzkisfI_N8P2w/exec";
+const medalColors=["#fbbf24","#cbd5e1","#d97706","#38bdf8","#38bdf8"];
+const $=id=>document.getElementById(id);
+let currentSpin=1,tokens=[10,10],history=[[10,"-","-","-"],[10,"-","-","-"]];
+let leaderboard=[];
+const isViewer=new URLSearchParams(location.search).get("view")==="leaderboard";
+if(isViewer) document.body.classList.add("viewer-mode");
+
+function setStatus(message,state=""){const el=$("connection");el.textContent=message;el.className=state;}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function playerName(i){return $("name"+(i+1)).value.trim()||"Player "+(i+1);}
+function refreshGame(){
+  $("spinLabel").textContent=`CURRENT SPIN: ${currentSpin} OF 3`;
+  $("nextBtn").disabled=currentSpin>=3;
+  $("nextBtn").textContent=currentSpin<3?`Lock Spin ${currentSpin} & Move to Spin ${currentSpin+1} →`:"Final Spin (Spin 3) Active";
+  $("nextBtn").style.background=currentSpin<3?"#0284c7":"#334155";
+  for(let i=0;i<2;i++){
+    const n=i+1,bust=tokens[i]<5;
+    $("tokens"+n).textContent=tokens[i];
+    $("status"+n).textContent=bust?"BUST (< 5 Tokens) — Cannot Bet":"ACTIVE (Can Bet 5–10)";
+    $("status"+n).classList.toggle("bust",bust);
+    const vals=[playerName(i).slice(0,12),...history[i],bust?"BUST":"IN PLAY"];
+    $("row"+n).innerHTML=vals.map(v=>`<td class="${v==="BUST"?"bust-text":""}">${escapeHtml(v)}</td>`).join("");
+  }
+}
+function renderLeaderboard(){
+  const host=$("leaderboard");host.innerHTML="";
+  for(let i=0;i<5;i++){
+    const entry=leaderboard[i],row=document.createElement("div");row.className="score-row";
+    const rank=document.createElement("span");rank.className="rank";rank.style.color=medalColors[i];rank.textContent="#"+(i+1);row.append(rank);
+    if(entry){const name=document.createElement("span");name.className="score-name";name.textContent=entry.name;
+      const score=document.createElement("span");score.className="score-value";score.textContent=entry.score+" Tokens";row.append(name,score);}
+    else{const empty=document.createElement("span");empty.className="empty";empty.textContent="— Empty Slot —";row.append(empty);}
+    host.append(row);
+  }
+}
+function jsonpRead(){
+  if(!API_URL.startsWith("https://script.google.com/")){setStatus("Add your Apps Script Web App URL in the HTML file.","bad");return;}
+  const callback="pwCallback_"+Date.now()+"_"+Math.floor(Math.random()*100000);
+  const script=document.createElement("script");
+  const timeout=setTimeout(()=>{cleanup();setStatus("Could not load the shared leaderboard. Check the Web App deployment and URL.","bad");},12000);
+  function cleanup(){clearTimeout(timeout);script.remove();try{delete window[callback];}catch(e){window[callback]=undefined;}}
+  window[callback]=(data)=>{
+    cleanup();
+    if(data&&Array.isArray(data.scores)){
+      leaderboard=data.scores.slice(0,5);renderLeaderboard();setStatus("Connected — shared leaderboard is updating.","ok");
+    }else{setStatus("The leaderboard service returned an unexpected response.","bad");}
+  };
+  script.onerror=()=>{cleanup();setStatus("Could not reach the Apps Script service. Check deployment access.","bad");};
+  script.src=API_URL+"?action=read&callback="+callback+"&t="+Date.now();
+  document.body.appendChild(script);
+}
+async function postEntries(entries){
+  if(!API_URL.startsWith("https://script.google.com/")){alert("First add your Google Apps Script Web App URL in the HTML file.");return false;}
+  try{
+    // Apps Script accepts this simple text POST. no-cors is used because Apps Script
+    // ContentService does not provide configurable CORS response headers.
+    await fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"add",entries})});
+    setStatus("Scores sent. Refreshing the shared leaderboard…");
+    setTimeout(jsonpRead,1800);
+    return true;
+  }catch(error){console.error(error);setStatus("Could not send scores. Check your internet connection.","bad");alert("Could not send scores. Please check your internet connection and try again.");return false;}
+}
+function renderQr(){
+  const box=$("qrcode");
+  if(!window.QRCode){box.textContent="QR library unavailable";return;}
+  const viewerUrl=new URL(location.href);viewerUrl.searchParams.set("view","leaderboard");
+  new QRCode(box,{text:viewerUrl.href,width:82,height:82,colorDark:"#0f172a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+}
+if(!isViewer){
+  document.querySelectorAll("[data-player]").forEach(btn=>btn.addEventListener("click",()=>{
+    const i=Number(btn.dataset.player)-1,d=Number(btn.dataset.delta);
+    tokens[i]=Math.max(0,tokens[i]+d);history[i][currentSpin]=tokens[i];refreshGame();
+  }));
+  $("nextBtn").addEventListener("click",()=>{
+    history[0][currentSpin]=tokens[0];history[1][currentSpin]=tokens[1];
+    if(currentSpin<3){currentSpin++;history[0][currentSpin]=tokens[0];history[1][currentSpin]=tokens[1];}
+    refreshGame();
+  });
+  $("finishBtn").addEventListener("click",async()=>{
+    history[0][currentSpin]=tokens[0];history[1][currentSpin]=tokens[1];refreshGame();
+    const n1=playerName(0),n2=playerName(1);let msg;
+    if(tokens[0]<5&&tokens[1]<5)msg="BOTH PLAYERS BUSTED (< 5 Tokens)!\\nTHE HOUSE WINS THIS ROUND!";
+    else if(tokens[0]>tokens[1])msg=`WINNER: ${n1} (${tokens[0]} Tokens)!`;
+    else if(tokens[1]>tokens[0])msg=`WINNER: ${n2} (${tokens[1]} Tokens)!`;
+    else msg=`TIE ROUND! Both finished with ${tokens[0]} Tokens!`;
+    const entries=[];
+    if(tokens[0]>=5)entries.push({name:n1,score:tokens[0]});
+    if(tokens[1]>=5)entries.push({name:n2,score:tokens[1]});
+    if(entries.length)await postEntries(entries);
+    alert(msg);
+  });
+  $("resetBtn").addEventListener("click",()=>{
+    currentSpin=1;tokens=[10,10];history=[[10,"-","-","-"],[10,"-","-","-"]];
+    $("name1").value="Player 1";$("name2").value="Player 2";refreshGame();
+  });
+  $("clearBtn").addEventListener("click",async()=>{
+    if(confirm("Clear the shared Top 5 leaderboard for everyone?")){
+      if(!API_URL.startsWith("https://script.google.com/"))return alert("Configure the Apps Script URL first.");
+      try{await fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"clear"})});
+        setTimeout(jsonpRead,1800);
+      }catch(e){alert("Could not clear the online board.");}
+    }
+  });
+}else{
+  $("gamePanel").style.display="none";
+  $("viewerNote").style.display="block";
+  $("clearBtn").style.display="none";
+}
+refreshGame();renderQr();jsonpRead();
+if(isViewer)setInterval(jsonpRead,15000);
+</script>
+</body>
+</html>
